@@ -415,6 +415,47 @@ def draw_how_to_play(surface, screen_width, screen_height, scale):
     )
 
 
+# คำนวณตำแหน่งหน้า GAME OVER (ใช้ร่วมกันทั้งตอนวาดและตอนคลิก)
+def get_game_over_layout(screen_width, screen_height, scale):
+    title_font = get_font(max(28, int(42 * scale)), True)
+    score_font = get_font(max(18, int(25 * scale)), True)
+    title = title_font.render("GAME OVER", True, RED)
+
+    pad_x = int(32 * scale)
+    pad_y = int(22 * scale)
+    gap_title = int(8 * scale)
+    gap_button = int(20 * scale)
+
+    title_h = title.get_height()
+    score_h = score_font.get_height()
+    button_h = get_menu_button_rect("PLAY AGAIN", 0, 0, scale).height
+
+    panel_w = title.get_width() + pad_x * 2
+    panel_h = (
+        pad_y * 2 + title_h + gap_title + score_h
+        + gap_button + button_h + int(4 * scale)
+    )
+    panel_rect = pygame.Rect(
+        screen_width // 2 - panel_w // 2,
+        screen_height // 2 - panel_h // 2,
+        panel_w, panel_h
+    )
+
+    title_y = panel_rect.y + pad_y
+    score_y = title_y + title_h + gap_title
+    button_cy = score_y + score_h + gap_button + button_h // 2
+
+    return {
+        "panel_rect": panel_rect,
+        "title_font": title_font,
+        "score_font": score_font,
+        "title_y": title_y,
+        "score_y": score_y,
+        "button_cx": screen_width // 2,
+        "button_cy": button_cy,
+    }
+
+
 # วาดหน้าจอเกม
 def draw():
     surface = screen.surface
@@ -742,122 +783,53 @@ def draw():
             )
 
     else:
-        # หน้าจอ GAME OVER
-        title_font = get_font(
-            max(30, int(50 * scale)), True
+        # หน้าจอ GAME OVER สไตล์เดียวกับหน้าเมนู
+        layout = get_game_over_layout(screen_width, screen_height, scale)
+        panel_rect = layout["panel_rect"]
+
+        panel = pygame.Surface(panel_rect.size, pygame.SRCALPHA)
+        pygame.draw.rect(
+            panel, (25, 40, 48, 125), panel.get_rect(),
+            border_radius=max(15, int(22 * scale))
+        )
+        surface.blit(panel, panel_rect.topleft)
+
+        draw_readable_text(
+            surface, "GAME OVER", layout["title_font"], RED,
+            screen_width // 2, layout["title_y"],
+            outline_width=max(2, int(2 * scale))
         )
 
-        score_font = get_font(
-            max(18, int(25 * scale)), True
-        )
-
-        title = title_font.render(
-            "GAME OVER", True, RED
-        )
-
-        score_label = score_font.render(
-            "SCORE:", True, WHITE
-        )
-
+        # คะแนน (ป้าย + ตัวเลขสี)
+        score_font = layout["score_font"]
+        score_label = score_font.render("SCORE:", True, WHITE)
         score_number = score_font.render(
             str(score), True, get_score_color(score)
         )
-
         score_gap = int(10 * scale)
-
         total_score_width = (
-            score_label.get_width()
-            + score_gap
-            + score_number.get_width()
+            score_label.get_width() + score_gap + score_number.get_width()
         )
+        score_x = screen_width // 2 - total_score_width // 2
+        score_y = layout["score_y"]
+        shadow_offset = max(2, int(2 * scale))
 
-        title_gap = int(18 * scale)
-
-        total_height = (
-            title.get_height()
-            + title_gap
-            + score_label.get_height()
-        )
-
-        start_y = (
-            screen_height // 2 - total_height // 2
-        )
-
-        title_x = (
-            screen_width // 2 - title.get_width() // 2
-        )
-
-        surface.blit(title, (title_x, start_y))
-
-        score_x = (
-            screen_width // 2 - total_score_width // 2
-        )
-
-        score_y = (
-            start_y + title.get_height() + title_gap
-        )
-
-        surface.blit(score_label, (score_x, score_y))
-
-        surface.blit(
-            score_number,
-            (
-                score_x + score_label.get_width() + score_gap,
-                score_y
+        for text, color, x in (
+            ("SCORE:", WHITE, score_x),
+            (str(score), get_score_color(score),
+             score_x + score_label.get_width() + score_gap),
+        ):
+            surface.blit(
+                score_font.render(text, True, (35, 45, 55)),
+                (x + shadow_offset, score_y + shadow_offset)
             )
-        )
+            surface.blit(score_font.render(text, True, color), (x, score_y))
 
         # ปุ่ม PLAY AGAIN
-        button_font = get_font(
-            max(16, int(22 * scale)), True
-        )
-
-        button_text = button_font.render(
-            "PLAY AGAIN", True, WHITE
-        )
-
-        button_width = (
-            button_text.get_width()
-            + int(40 * scale)
-        )
-
-        button_height = (
-            button_text.get_height()
-            + int(20 * scale)
-        )
-
-        button_x = (
-            screen_width // 2 - button_width // 2
-        )
-
-        button_y = (
-            score_y
-            + score_label.get_height()
-            + int(25 * scale)
-        )
-
-        button_rect = pygame.Rect(
-            button_x,
-            button_y,
-            button_width,
-            button_height
-        )
-
-        pygame.draw.rect(
-            surface,
-            (168, 221, 187),
-            button_rect,
-            border_radius=max(5, int(10 * scale))
-        )
-
-        surface.blit(
-            button_text,
-            (
-                button_x
-                + (button_width - button_text.get_width()) // 2,
-                button_y
-                + (button_height - button_text.get_height()) // 2
-            )
+        draw_menu_button(
+            surface, "PLAY AGAIN",
+            layout["button_cx"], layout["button_cy"],
+            scale, (70, 170, 120)
         )
 
 
@@ -1056,35 +1028,9 @@ def on_mouse_down(pos):
 
     # หน้า GAME OVER: ปุ่ม PLAY AGAIN
     if game_over:
-        title_font = get_font(max(30, int(50 * scale)), True)
-        score_font = get_font(max(18, int(25 * scale)), True)
-
-        title = title_font.render("GAME OVER", True, RED)
-        score_label = score_font.render("SCORE:", True, WHITE)
-        title_gap = int(18 * scale)
-
-        total_height = (
-            title.get_height()
-            + title_gap
-            + score_label.get_height()
-        )
-        start_y = screen_height // 2 - total_height // 2
-        score_y = start_y + title.get_height() + title_gap
-
-        button_font = get_font(max(16, int(22 * scale)), True)
-        button_text = button_font.render("PLAY AGAIN", True, WHITE)
-
-        button_width = button_text.get_width() + int(40 * scale)
-        button_height = button_text.get_height() + int(20 * scale)
-        button_x = screen_width // 2 - button_width // 2
-        button_y = (
-            score_y
-            + score_label.get_height()
-            + int(25 * scale)
-        )
-
-        button_rect = pygame.Rect(
-            button_x, button_y, button_width, button_height
+        layout = get_game_over_layout(screen_width, screen_height, scale)
+        button_rect = get_menu_button_rect(
+            "PLAY AGAIN", layout["button_cx"], layout["button_cy"], scale
         )
 
         if button_rect.collidepoint(pos):
